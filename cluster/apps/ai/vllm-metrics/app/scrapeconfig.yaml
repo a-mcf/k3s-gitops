@@ -16,3 +16,6 @@ spec:
     - targets:
         - "${LLM0_HOST}:8004"
       labels: { job: vllm, box: gx10, served: inkling-2-mini }
+    - targets:
+        - "${LLM0_HOST}:8002"
+      labels: { job: vllm, box: gx10, served: ornith15-35b }

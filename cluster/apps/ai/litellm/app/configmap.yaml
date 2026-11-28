@@ -66,6 +66,14 @@ data:
           model: openai/inkling-2-mini
           api_base: http://${LLM0_HOST}:8004/v1
           api_key: sk-noauth
+      # gx10. Ornith 1.5 35B-A3B, back as an experiment: candidate fast front
+      # model for Conduit Local Live voice calls. Thinking is on/off only
+      # (reasoning_effort is ignored); qwen3 reasoning parser, qwen3_xml tools.
+      - model_name: ornith15-35b
+        litellm_params:
+          model: openai/ornith15-35b
+          api_base: http://${LLM0_HOST}:8002/v1
+          api_key: sk-noauth
       # gx10. Nemotron 3.5 Super VL (120B-A12B). OFF while Inkling is on trial;
       # calls to this alias fail until it is restored. Reasoning is on by
       # default; send chat_template_kwargs.enable_thinking=false (or
