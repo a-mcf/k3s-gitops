@@ -1,0 +1,165 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: speech-to-speech
+  namespace: ai
+spec:
+  interval: 30m
+  # The first start installs the package and downloads the models.
+  timeout: 20m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      interval: 30m
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  maxHistory: 2
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      strategy: rollback
+      retries: 3
+
+  values:
+    defaultPodOptions:
+      automountServiceAccountToken: false
+
+    controllers:
+      speech-to-speech:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          runtimeClassName: nvidia
+          nodeSelector:
+            gpu: "true"
+        strategy: Recreate
+
+        containers:
+          app:
+            image:
+              repository: docker.io/library/python
+              # Debian trixie: one dependency's wheel needs glibc 2.39 or later.
+              tag: 3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+            command: ["/bin/bash", "-c"]
+            args:
+              - |
+                set -euo pipefail
+                apt-get update -qq
+                apt-get install -y -qq --no-install-recommends libportaudio2 libsndfile1 >/dev/null
+                mkdir -p "$NLTK_DATA"
+
+                # Reinstall only when the commit, the pinned versions or the
+                # Python minor version changes. The stamp is written last, so an
+                # interrupted install is redone.
+                package="speech-to-speech @ https://github.com/huggingface/speech-to-speech/archive/$S2S_COMMIT.tar.gz"
+                want="$S2S_COMMIT $(sha256sum < /constraints/constraints.txt) $(python -c 'import sysconfig; print(sysconfig.get_python_version())')"
+                if [ "$(cat /cache/venv/.stamp 2>/dev/null)" != "$want" ]; then
+                  rm -rf /cache/venv
+                  python -m venv /cache/venv
+                  /cache/venv/bin/pip install -q --no-cache-dir -c /constraints/constraints.txt "$package"
+                  echo "$want" > /cache/venv/.stamp
+                fi
+
+                # Turn taking is tuned for a speaker who pauses to think and a
+                # model whose replies are slow: cutting in early is expensive.
+                exec /cache/venv/bin/speech-to-speech serve \
+                  --host 0.0.0.0 --port 8765 \
+                  --num_pipelines 2 \
+                  --min_silence_ms 4000 --speculative_reopen_ms 1500 \
+                  --smart_turn_threshold 0.8 --smart_turn_incomplete_delay_ms 2000 --smart_turn_max_wait_ms 3000 \
+                  --stt parakeet-tdt --parakeet_tdt_device cuda \
+                  --llm_backend chat-completions \
+                  --responses_api_base_url "$HERMES_LOCAL_LIVE_URL" \
+                  --responses_api_api_key "$LOCAL_LIVE_KEY" \
+                  --responses_api_request_timeout_s 600 \
+                  --model_name conduit --stream_batch_sentences 1 \
+                  --tts openai \
+                  --openai_tts_base_url http://chatterbox.ai.svc.cluster.local:8004/v1 \
+                  --openai_tts_api_key noauth \
+                  --openai_tts_model chatterbox \
+                  --openai_tts_voice skippy.wav --openai_tts_voice_override skippy.wav \
+                  --openai_tts_response_format wav
+            env:
+              TZ: "${TZ}"
+              NVIDIA_VISIBLE_DEVICES: all
+              NVIDIA_DRIVER_CAPABILITIES: compute,utility
+              PIP_DISABLE_PIP_VERSION_CHECK: "1"
+              HF_HOME: /cache/hf
+              XDG_CACHE_HOME: /cache/xdg
+              NLTK_DATA: /cache/nltk_data
+              # A commit, not a release: 1.1.0 lacks the request timeout and the
+              # TTS voice override used above.
+              S2S_COMMIT: 654f62608df2b6514608abca88c999cfc1e86749
+              HERMES_LOCAL_LIVE_URL: "https://hermes.${SECRET_DOMAIN}/api/plugins/conduit_push/local-live/v1"
+            envFrom:
+              - secretRef:
+                  name: speech-to-speech-secret
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 8765
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 6
+              readiness: *probes
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+                  failureThreshold: 110
+            resources:
+              requests:
+                cpu: 100m
+                memory: 6Gi
+                # Shared card: see the hyperqwen release.
+                nvidia.com/gpu: 0
+              limits:
+                memory: 8Gi
+                nvidia.com/gpu: 0
+
+    service:
+      app:
+        controller: speech-to-speech
+        ports:
+          ws:
+            port: *port
+
+    ingress:
+      app:
+        className: traefik
+        hosts:
+          # Shares Chatterbox's hostname, which its client already resolves. Only
+          # this path comes here; the rest still reaches Chatterbox.
+          - host: "chatterbox.${SECRET_DOMAIN}"
+            paths:
+              - path: /v1/realtime
+                pathType: Prefix
+                service:
+                  identifier: app
+                  port: ws
+
+    persistence:
+      cache:
+        existingClaim: speech-to-speech-cache
+        globalMounts:
+          - path: /cache
+      constraints:
+        type: configMap
+        name: speech-to-speech-constraints
+        globalMounts:
+          - path: /constraints
+            readOnly: true

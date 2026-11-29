@@ -1,0 +1,22 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cluster-apps-speech-to-speech
+  namespace: flux-system
+spec:
+  path: "./cluster/apps/ai/speech-to-speech/app"
+  dependsOn:
+    - name: cluster-apps-nvidia-device-plugin
+    - name: cluster-apps-external-secrets-store-onepassword
+    - name: cluster-apps-proxmox-csi
+    - name: cluster-apps-chatterbox
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 30m
+  retryInterval: 1m
+  # The first start installs the package and downloads the models.
+  timeout: 25m
