@@ -1,0 +1,15 @@
+---
+# Block storage, not NFS: everything here is rebuilt from the internet, so there
+# is nothing to back up, and a Python environment imports slowly over NFS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: speech-to-speech-cache
+  namespace: ai
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: proxmox-csi-ext4-ssd
