@@ -141,6 +141,13 @@ spec:
     accessLog:
       enabled: true
       format: json
+      # Every other header is dropped, so Authorization and cookies stay out.
+      fields:
+        headers:
+          defaultMode: drop
+          names:
+            User-Agent: keep
+            Referer: keep
 
     metrics:
       prometheus:
