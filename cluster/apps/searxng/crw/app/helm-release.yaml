@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/us/crw
-              tag: 0.49.0@sha256:cfa1b5840860e48afe7c3529363d6b033e8df6ab2a2506d1a452e879119c0a53
+              tag: 0.55.4@sha256:c735204444b0af68de81e65f97c7f1af4c5689eeece4e5979f0028d24fff5e1c
             env:
               RUST_LOG: info
               HOME: /tmp
