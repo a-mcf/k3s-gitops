@@ -34,4 +34,5 @@ resources:
   - retrosync
   - searxng
   - syncthing
+  - trivy-system
   - vane

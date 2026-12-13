@@ -1,0 +1,9 @@
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: trivy-system
+# Baseline covers it: Prometheus scrapes the operator from monitoring, and the
+# scan jobs reach the Trivy server inside this namespace.
+components:
+  - ../../../base/components/netpol/baseline

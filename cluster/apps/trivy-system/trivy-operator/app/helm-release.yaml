@@ -1,0 +1,78 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: trivy-operator
+  namespace: trivy-system
+spec:
+  interval: 30m
+  chart:
+    spec:
+      chart: trivy-operator
+      version: 0.39.0
+      sourceRef:
+        kind: HelmRepository
+        name: aquasecurity-charts
+        namespace: flux-system
+  install:
+    crds: Create
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+  values:
+    # All of the chart's scanners stay on (its default): vulnerabilities,
+    # config audit, RBAC assessment, exposed secrets, compliance and infra
+    # assessment. Infra assessment is a trial: its node collector expects a
+    # kubeadm layout, so some findings may not apply to k3s.
+    operator:
+      # One Trivy server keeps the vulnerability databases; scan jobs query it
+      # instead of each downloading them.
+      builtInTrivyServer: true
+      scanJobsConcurrentLimit: 3
+      # Reports expire daily, so every image is re-checked against a fresh
+      # database.
+      scannerReportTTL: "24h"
+      # Per-CVE metrics, including the fixed version, for alerting. The
+      # severity filter below keeps the series count in the thousands.
+      metricsVulnIdEnabled: true
+      # No workload uses imagePullSecrets, so the operator needs neither
+      # cluster-wide Secret read/write nor nodes/proxy (kubelet API) access.
+      accessGlobalSecretsAndServiceAccount: false
+    trivyOperator:
+      # Prefer nodes without the GPU; that node runs closest to its memory.
+      scanJobAffinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: gpu
+                    operator: NotIn
+                    values: ["true"]
+    trivy:
+      severity: HIGH,CRITICAL
+      # Keep vulnerabilities that have no upstream fix visible.
+      ignoreUnfixed: false
+      # The databases (1-2 GB, rewritten every few hours) live on an HDD-backed
+      # CSI volume instead of an emptyDir: that keeps the churn off the SSDs
+      # and off the nodes' root disks, which have hit disk-pressure evictions
+      # before, and survives restarts. They are a re-downloadable cache, so the
+      # volume needs no backup.
+      storageClassEnabled: true
+      storageClassName: proxmox-csi-hdd
+      storageSize: 5Gi
+    nodeCollector:
+      # Let the infra assessment cover the control-plane node too.
+      tolerations:
+        - key: node-role.kubernetes.io/master
+          operator: Exists
+          effect: NoSchedule
+    serviceMonitor:
+      enabled: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
