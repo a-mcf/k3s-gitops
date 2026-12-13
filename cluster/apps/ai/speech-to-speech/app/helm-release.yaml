@@ -49,6 +49,11 @@ spec:
               # Debian trixie: one dependency's wheel needs glibc 2.39 or later.
               tag: 3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
             command: ["/bin/bash", "-c"]
+            # The meteorjson shim below is temporary. Remove it, and its two pins
+            # in constraints.txt, when orjson publishes a release that fixes its
+            # December 2026 vulnerabilities (pin that release instead) or gradio
+            # stops requiring orjson. meteorjson's support ends on 2027-05-31, so
+            # the shim must be gone or replaced by then either way.
             args:
               - |
                 set -euo pipefail
