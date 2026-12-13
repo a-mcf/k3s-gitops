@@ -1,0 +1,21 @@
+---
+# Scan jobs are short-lived pods that call the Trivy server within seconds of
+# starting, before the policy controller has added their IPs to the
+# same-namespace allow set, so podSelector rules reject them intermittently.
+# An ipBlock rule has no such lag. Any pod can therefore reach the port, and
+# the server token is what keeps the server for the scan jobs only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-scan-jobs-to-trivy-server
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-server
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.42.0.0/16
+      ports:
+        - port: 4954

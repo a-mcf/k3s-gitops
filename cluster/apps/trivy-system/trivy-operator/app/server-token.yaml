@@ -1,0 +1,30 @@
+---
+# Random token shared by the Trivy server and the scan jobs. Generated once
+# in-cluster, so it never exists in git or in a password manager.
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: trivy-server-token
+  namespace: trivy-system
+spec:
+  length: 48
+  digits: 12
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: trivy-server-token
+  namespace: trivy-system
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: trivy-server-token
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: trivy-server-token
