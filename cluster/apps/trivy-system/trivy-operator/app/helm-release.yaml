@@ -20,6 +20,13 @@ spec:
       retries: 3
   upgrade:
     crds: CreateReplace
+  # The chart puts the token in both the server's TRIVY_TOKEN and the scan
+  # jobs' client config (server-token.yaml generates it).
+  valuesFrom:
+    - kind: Secret
+      name: trivy-server-token
+      valuesKey: password
+      targetPath: trivy.serverToken
   values:
     # All of the chart's scanners stay on (its default): vulnerabilities,
     # config audit, RBAC assessment, exposed secrets, compliance and infra
