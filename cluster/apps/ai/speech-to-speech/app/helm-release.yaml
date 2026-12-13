@@ -60,11 +60,15 @@ spec:
                 # Python minor version changes. The stamp is written last, so an
                 # interrupted install is redone.
                 package="speech-to-speech @ https://github.com/huggingface/speech-to-speech/archive/$S2S_COMMIT.tar.gz"
+                # gradio still requires orjson, which has unpatched critical
+                # vulnerabilities. meteorjson-orjson redirects every
+                # `import orjson` to the patched meteorjson fork.
+                shim="meteorjson meteorjson-orjson"
                 want="$S2S_COMMIT $(sha256sum < /constraints/constraints.txt) $(python -c 'import sysconfig; print(sysconfig.get_python_version())')"
                 if [ "$(cat /cache/venv/.stamp 2>/dev/null)" != "$want" ]; then
                   rm -rf /cache/venv
                   python -m venv /cache/venv
-                  /cache/venv/bin/pip install -q --no-cache-dir -c /constraints/constraints.txt "$package"
+                  /cache/venv/bin/pip install -q --no-cache-dir -c /constraints/constraints.txt "$package" $shim
                   echo "$want" > /cache/venv/.stamp
                 fi
 
