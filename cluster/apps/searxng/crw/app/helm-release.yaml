@@ -55,7 +55,7 @@ spec:
           chrome:
             image:
               repository: docker.io/chromedp/headless-shell
-              tag: 160.0.8195.19@sha256:d37e2e4618c3c2616e71c17a22df2689c5c22ce526972fb759b60d009251832b
+              tag: 161.0.8212.0@sha256:ca060e1eff9381b0b81280c49a60a609850aafc7037dfcc33093622d31eeccf3
             # appended to the image entrypoint (which already sets --no-sandbox
             # and the remote-debugging port); the global proxy covers any
             # browser traffic outside crw's per-context proxy
