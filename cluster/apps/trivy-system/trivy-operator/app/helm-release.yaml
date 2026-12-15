@@ -6,6 +6,8 @@ metadata:
   namespace: trivy-system
 spec:
   interval: 30m
+  # Paused until we decide where its reports are stored.
+  suspend: true
   chart:
     spec:
       chart: trivy-operator
