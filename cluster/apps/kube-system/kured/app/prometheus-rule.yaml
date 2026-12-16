@@ -14,9 +14,11 @@ spec:
         - alert: RebootRequired
           annotations:
             description: Node(s) require a manual reboot
-            summary: Reboot daemon has failed to do so for 24 hours
+            summary: A weekly reboot window passed without the reboot
           expr: max(kured_reboot_required) != 0
-          for: 24h
+          # Reboots wait for the weekly window, so up to a week of pending is
+          # normal.
+          for: 7d
           labels:
             severity: warning
         - alert: RebootScheduled

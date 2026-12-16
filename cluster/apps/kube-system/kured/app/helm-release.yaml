@@ -19,11 +19,12 @@ spec:
   values:
     updateStrategy: RollingUpdate
     configuration:
+      # One reboot round a week, Sunday morning. Kured starts a drain only
+      # inside the window, so the last node can finish a few minutes after
+      # it closes. A node that still needs a reboot then waits a week.
       startTime: "9:00"
-      endTime: "18:00"
-      # Tue-Thu only: keeps reboot churn away from weekends (GPU node =
-      # gaming) and Monday patch pileups / pre-weekend surprises.
-      rebootDays: [tu, we, th]
+      endTime: "13:00"
+      rebootDays: [su]
       timeZone: "${TZ}"
       logFormat: json
       rebootCommand: "/bin/systemctl reboot"
