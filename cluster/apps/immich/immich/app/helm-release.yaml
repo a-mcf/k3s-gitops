@@ -59,7 +59,7 @@ spec:
 
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.4.2
+              tag: v4.0.0
 
     server:
       controllers:
