@@ -6,8 +6,6 @@ metadata:
   namespace: trivy-system
 spec:
   interval: 30m
-  # Paused until we decide where its reports are stored.
-  suspend: true
   chart:
     spec:
       chart: trivy-operator
@@ -45,6 +43,10 @@ spec:
       # Per-CVE metrics, including the fixed version, for alerting. The
       # severity filter below keeps the series count in the thousands.
       metricsVulnIdEnabled: true
+      # No SBOM reports: they are large and would live in the cluster's
+      # datastore. Off until they have somewhere else to go. Vulnerability
+      # reports stay in the cluster as CRDs.
+      sbomGenerationEnabled: false
       # No workload uses imagePullSecrets, so the operator needs neither
       # cluster-wide Secret read/write nor nodes/proxy (kubelet API) access.
       accessGlobalSecretsAndServiceAccount: false

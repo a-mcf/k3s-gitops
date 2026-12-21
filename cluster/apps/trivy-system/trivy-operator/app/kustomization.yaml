@@ -5,3 +5,16 @@ kind: Kustomization
 resources:
   - ./server-token.yaml
   - ./helm-release.yaml
+  - ./prometheus-rule.yaml
+# Vendored upstream dashboard (grafana.com 17813), loaded by the Grafana
+# sidecar via the grafana_dashboard label, plus a table of fixable Critical
+# CVEs. `$${...}` escapes Flux variable substitution.
+configMapGenerator:
+  - name: grafana-dashboards-trivy-operator
+    namespace: monitoring
+    files:
+      - dashboards/trivy-operator.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      disableNameSuffixHash: true

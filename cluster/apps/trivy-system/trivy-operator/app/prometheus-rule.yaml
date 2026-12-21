@@ -1,0 +1,32 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: trivy-operator-rules
+  namespace: trivy-system
+spec:
+  groups:
+    - name: trivy-operator.rules
+      rules:
+        # A daily-report signal, not a page: one alert per image that has at
+        # least one Critical CVE with a fixed version available.
+        - alert: TrivyCriticalFixAvailable
+          expr: |-
+            count by (namespace, image_registry, image_repository, image_tag) (
+              trivy_vulnerability_id{severity="Critical", fixed_version!=""}
+            ) > 0
+          for: 1h
+          # Reports expire every 24h and the series drop until the rescan, so
+          # hold the alert over that gap instead of resolving and refiring.
+          keep_firing_for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              {{ $labels.image_repository }}:{{ $labels.image_tag }} has
+              {{ $value }} fixable Critical CVE(s)
+            description: >-
+              Image {{ $labels.image_registry }}/{{ $labels.image_repository }}:{{ $labels.image_tag }}
+              in namespace {{ $labels.namespace }} has {{ $value }} Critical
+              vulnerabilities with a fixed version. See the Trivy Operator
+              dashboard or its VulnerabilityReport for the CVEs.
