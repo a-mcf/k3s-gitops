@@ -1272,7 +1272,7 @@
         "type": "prometheus",
         "uid": "$${datasource}"
       },
-      "description": "Same set as the TrivyCriticalFixAvailable alert: Critical CVEs whose package has a fixed version upstream.",
+      "description": "Critical CVEs whose package has a fixed version upstream.",
       "gridPos": {
         "h": 12,
         "w": 24,

@@ -40,7 +40,7 @@ spec:
       # Reports expire daily, so every image is re-checked against a fresh
       # database.
       scannerReportTTL: "24h"
-      # Per-CVE metrics, including the fixed version, for alerting. The
+      # Per-CVE metrics, including the fixed version, for the dashboard. The
       # severity filter below keeps the series count in the thousands.
       metricsVulnIdEnabled: true
       # No SBOM reports: they are large and would live in the cluster's
