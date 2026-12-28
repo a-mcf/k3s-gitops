@@ -59,22 +59,36 @@ data:
           model: openai/qwen3.8-flash-next
           api_base: http://${LLM1_HOST}:18300/v1
           api_key: sk-noauth
-      # gx10. Inkling 2 Mini, on trial in place of nemotron-super (the two can't
-      # share the box). Reasoning parser and tool parser are both `inkling`.
+      # gx10. Mistral 5 Nano (NemoChonk 95B-A7B), on trial against Flash-Next.
+      # Holds the whole box, so inkling-2-mini and ornith15-35b are OFF. Mistral
+      # reasoning + tool parsers; reasoning comes back in `reasoning`.
+      # reasoning_effort is low/high/max (default high); thinking cannot be
+      # turned off. Sampling is the model card's.
+      - model_name: mistral-5-nano
+        litellm_params:
+          model: openai/nemochonk-nano
+          api_base: http://${LLM0_HOST}:8005/v1
+          api_key: sk-noauth
+          temperature: 1.0
+          top_p: 1.0
+          extra_body:
+            min_p: 0.005
+      # gx10. Inkling 2 Mini. OFF while Mistral 5 Nano is on trial; calls to
+      # this alias fail until it is restored. Reasoning and tool parser `inkling`.
       - model_name: inkling-2-mini
         litellm_params:
           model: openai/inkling-2-mini
           api_base: http://${LLM0_HOST}:8004/v1
           api_key: sk-noauth
-      # gx10. Ornith 1.5 35B-A3B, back as an experiment: candidate fast front
-      # model for Conduit Local Live voice calls. Thinking is on/off only
+      # gx10. Ornith 1.5 35B-A3B. OFF while Mistral 5 Nano is on trial; calls
+      # to this alias fail until it is restored. Thinking is on/off only
       # (reasoning_effort is ignored); qwen3 reasoning parser, qwen3_xml tools.
       - model_name: ornith15-35b
         litellm_params:
           model: openai/ornith15-35b
           api_base: http://${LLM0_HOST}:8002/v1
           api_key: sk-noauth
-      # gx10. Nemotron 3.5 Super VL (120B-A12B). OFF while Inkling is on trial;
+      # gx10. Nemotron 3.5 Super VL (120B-A12B). OFF since Inkling's trial;
       # calls to this alias fail until it is restored. Reasoning is on by
       # default; send chat_template_kwargs.enable_thinking=false (or
       # reasoning_effort "none") to turn it off.
@@ -96,8 +110,9 @@ data:
     router_settings:
       # ⚠ Must live under router_settings; the litellm_settings spelling is
       # legacy and silently ignored. qwen38-27b-3090 is down while the 3090
-      # serves chatterbox (hyperqwen at 0 replicas), so the gx10 model is
-      # local's working fallback (inkling-2-mini while it is on trial).
+      # serves chatterbox (hyperqwen at 0 replicas), and every gx10 model listed
+      # is OFF while Mistral 5 Nano is on trial there, so local has NO working
+      # fallback for now.
       fallbacks:
         - local: ["inkling-2-mini", "nemotron-super", "qwen38-27b-3090"]
 
