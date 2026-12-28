@@ -73,6 +73,25 @@ data:
           top_p: 1.0
           extra_body:
             min_p: 0.005
+      # Same server as mistral-5-nano, as local's first fallback: effort low
+      # (high measured no better on 12-28) and local's timeouts. This build
+      # answers HTTP 400 to chat_template_kwargs (Mistral tokenizer), which
+      # local's clients may send, so it is dropped here.
+      - model_name: mistral-5-nano-low
+        litellm_params:
+          model: openai/nemochonk-nano
+          api_base: http://${LLM0_HOST}:8005/v1
+          api_key: sk-noauth
+          temperature: 1.0
+          top_p: 1.0
+          reasoning_effort: low
+          extra_body:
+            min_p: 0.005
+          additional_drop_params: ["chat_template_kwargs"]
+          stream_timeout: 15
+          timeout: 120
+          max_retries: 0
+          num_retries: 0
       # gx10. Inkling 2 Mini. OFF while Mistral 5 Nano is on trial; calls to
       # this alias fail until it is restored. Reasoning and tool parser `inkling`.
       - model_name: inkling-2-mini
@@ -110,11 +129,11 @@ data:
     router_settings:
       # ⚠ Must live under router_settings; the litellm_settings spelling is
       # legacy and silently ignored. qwen38-27b-3090 is down while the 3090
-      # serves chatterbox (hyperqwen at 0 replicas), and every gx10 model listed
-      # is OFF while Mistral 5 Nano is on trial there, so local has NO working
-      # fallback for now.
+      # serves chatterbox (hyperqwen at 0 replicas), and the parked gx10 models
+      # are OFF while Mistral 5 Nano is on trial there, so mistral-5-nano-low
+      # is local's only working fallback.
       fallbacks:
-        - local: ["inkling-2-mini", "nemotron-super", "qwen38-27b-3090"]
+        - local: ["mistral-5-nano-low", "inkling-2-mini", "nemotron-super", "qwen38-27b-3090"]
 
       # Makes context-window errors re-raise instead of walking `fallbacks`.
       # ⚠ Must be non-empty and must not name a real alias -- an empty list
