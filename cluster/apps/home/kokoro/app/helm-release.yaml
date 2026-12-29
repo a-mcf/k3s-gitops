@@ -33,7 +33,7 @@ spec:
           fetch-model:
             image: &image
               repository: ghcr.io/remsky/kokoro-fastapi-cpu
-              tag: v0.10.0@sha256:f54c5960c2b9387f6349080a9944f8bc7e8cdb98a4ef9238cb0b0f9ff9795f44
+              tag: v0.11.1@sha256:1a439534670f1a86004981f1618a5fe6b407e53d16eb7b684bb6826c1ccc1a89
             env:
               RELEASE: https://github.com/a-mcf/kokoro-alba/releases/download/v1.0
               RAW: https://raw.githubusercontent.com/a-mcf/kokoro-alba/v1.0/alba
